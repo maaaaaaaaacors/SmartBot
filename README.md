@@ -120,7 +120,7 @@ Plain `MEMORY.md` files grow noisy and bots still repeat solved mistakes. `smart
 
 ### X-Ray Code Impact, Zero Leaked Secrets
 
-Before editing a shared function, `smartbot impact` traces symbol definitions and call-sites across Python (via `ast`) and JS/TS (scope-aware scanner). It runs 100% offline with zero LLM calls and automatically skips symlinks, binaries, `.env`, sensitive filenames, and quoted/unquoted credential patterns.
+Before editing a shared function, `smartbot impact` traces symbol definitions and call-sites across Python (via `ast`), JS/TS (scope-aware scanner), and Go (lexical scanner for named functions, methods, and call-sites). Go results are syntactic candidates, not type-checked call graphs. It runs 100% offline with zero LLM calls and automatically skips symlinks, binaries, `.env`, sensitive filenames, and quoted/unquoted credential patterns.
 
 [Scanner source](smartbot/impact.py) · [Skill →](smartbot/skills_data/smartbot-impact/SKILL.md)
 
