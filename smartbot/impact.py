@@ -1,6 +1,6 @@
-"""Secret-safe dependency and call-site impact scanner for Python and JS/TS repos.
+"""Secret-safe dependency and call-site impact scanner for Python, JS/TS and Go repos.
 
-Runs purely locally using Python's stdlib (`ast` for Python, clean regex for JS/TS),
+Runs purely locally using Python's stdlib (`ast` for Python, clean regex for JS/TS, lexical scanning for Go),
 skipping symlinks, binaries, sensitive filenames, and files containing secret patterns.
 """
 
@@ -13,7 +13,7 @@ import re
 import stat
 from typing import Any
 
-SUPPORTED_EXT = {".py", ".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx"}
+SUPPORTED_EXT = {".py", ".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx", ".go"}
 SKIP_DIRS = {
     ".git", "node_modules", "dist", "build", "vendor", "__pycache__", ".venv",
     "venv", ".mypy_cache", ".pytest_cache", "coverage", ".next", "secrets",
@@ -143,6 +143,120 @@ def _scan_js_ts(rel_path: str, source: str) -> tuple[list[dict[str, Any]], list[
     return defs, calls
 
 
+# Keep literals as single tokens so their contents cannot create call edges.
+GO_TOKEN_RE = re.compile(
+    r"(?P<comment>//[^\n]*|/\*[\s\S]*?(?:\*/|\Z))|"
+    r"(?P<literal>`[^`]*(?:`|\Z)|\"(?:\\.|[^\"\\\n])*(?:\"|$)|"
+    r"'(?:\\.|[^'\\\n])*(?:'|$))|"
+    r"(?P<name>[^\W\d]\w*)|(?P<other>\S)", re.MULTILINE
+)
+GO_NAME_RE = re.compile(r"[^\W\d]\w*\Z")
+GO_KEYWORDS = {
+    "break", "case", "chan", "const", "continue", "default", "defer", "else",
+    "fallthrough", "for", "func", "go", "goto", "if", "import", "interface",
+    "map", "package", "range", "return", "select", "struct", "switch", "type", "var",
+}
+
+
+def _scan_go(rel_path: str, source: str) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Lexically trace Go names, not types, package resolution, or dynamic dispatch."""
+    defs: list[dict[str, Any]] = []
+    calls: list[dict[str, Any]] = []
+    tokens: list[str] = []
+    lines: list[int] = []
+    line = 1
+    end = 0
+    for match in GO_TOKEN_RE.finditer(source):
+        line += source.count("\n", end, match.start())
+        if match.lastgroup != "comment":
+            tokens.append("<literal>" if match.lastgroup == "literal" else match.group())
+            lines.append(line)
+        line += match.group().count("\n")
+        end = match.end()
+
+    length = len(tokens)
+    pairs: dict[int, int] = {}
+    stack: list[int] = []
+    closers = {")": "(", "]": "[", "}": "{"}
+    for i, token in enumerate(tokens):
+        if token in ("(", "[", "{"):
+            stack.append(i)
+        elif token in closers and stack and tokens[stack[-1]] == closers[token]:
+            pairs[stack.pop()] = i
+
+    def token_at(i: int) -> str:
+        return tokens[i] if i < length else ""
+
+    def is_name(token: str) -> bool:
+        return bool(GO_NAME_RE.fullmatch(token)) and token not in GO_KEYWORDS
+
+    def after_group(i: int) -> int:
+        return pairs[i] + 1 if i in pairs else length
+
+    def declaration(start: int) -> tuple[str, int] | None:
+        name_index = start + 1
+        if token_at(name_index) == "(":
+            name_index = after_group(name_index)  # method receiver
+        if not is_name(token_at(name_index)):
+            return None
+        cursor = name_index + 1
+        if token_at(cursor) == "[":
+            cursor = after_group(cursor)  # generic parameters
+        if token_at(cursor) != "(":
+            return None
+        cursor = after_group(cursor)
+        # Skip the result type, including struct/interface type literals. An
+        # inserted semicolon ends a body-less declaration at a line boundary.
+        while cursor < length and lines[cursor] == lines[cursor - 1]:
+            token = tokens[cursor]
+            if token == "{":
+                if tokens[cursor - 1] in {"struct", "interface"}:
+                    cursor = after_group(cursor)
+                    continue
+                break
+            if token in {";", "}"}:
+                break
+            cursor = after_group(cursor) if token in {"(", "["} else cursor + 1
+        return tokens[name_index], cursor
+
+    scope = "<module>"
+    scope_end = -1
+    brace_depth = 0
+    i = 0
+    while i < length:
+        token = tokens[i]
+        if i == scope_end:
+            scope = "<module>"
+            scope_end = -1
+        if token == "func" and brace_depth == 0:
+            parsed = declaration(i)
+            if parsed:
+                name, after = parsed
+                defs.append({"file": rel_path, "line": lines[i], "symbol": name})
+                if token_at(after) == "{" and after in pairs:
+                    scope, scope_end = name, pairs[after]
+                i = after
+                continue
+        if token in {"struct", "interface"} and token_at(i + 1) == "{":
+            i = after_group(i + 1)
+            continue
+        if token == "func" and token_at(i + 1) == "(":
+            i = after_group(i + 1)  # function literal/type parameters, not calls
+            continue
+        if token == "{":
+            brace_depth += 1
+        elif token == "}":
+            brace_depth = max(0, brace_depth - 1)
+        if is_name(token):
+            nxt = i + 1
+            if token_at(nxt) == "[":
+                nxt = after_group(nxt)
+            if token_at(nxt) == "(":
+                calls.append({"file": rel_path, "line": lines[i], "caller": scope, "target": token})
+        i += 1
+    return defs, calls
+
+
 def scan_impact(root: Path, symbol: str | None = None) -> dict[str, Any]:
     """Scan a project directory for symbol definitions and call-sites."""
     resolved = root.resolve()
@@ -178,6 +292,8 @@ def scan_impact(root: Path, symbol: str | None = None) -> dict[str, Any]:
             rel = fpath.relative_to(resolved).as_posix()
             if fpath.suffix == ".py":
                 d, c = _scan_python(rel, text)
+            elif fpath.suffix == ".go":
+                d, c = _scan_go(rel, text)
             else:
                 d, c = _scan_js_ts(rel, text)
             definitions.extend(d)
