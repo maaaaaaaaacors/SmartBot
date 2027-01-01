@@ -22,6 +22,42 @@ def _print_json(data: object) -> None:
     print(json.dumps(data, indent=2, ensure_ascii=False))
 
 
+def _markdown_text(value: str) -> str:
+    """Render report values as literal text, not Markdown syntax."""
+    # Character references are decoded after Markdown parsing, including
+    # GFM table delimiters and autolink syntax. Keep malformed input errors
+    # on one line rather than allowing control characters into the report.
+    literal = "".join(ch if ch.isprintable() else ascii(ch)[1:-1] for ch in value)
+    return "".join(
+        f"&#{ord(ch)};" if ch in "\\|&<>`*_~[]!@#:." else ch
+        for ch in literal
+    )
+
+
+def _print_verification_markdown(report: dict) -> None:
+    print("# Verification report\n")
+    if "error" in report:
+        print(f"**Error:** {_markdown_text(report['error'])}")
+        return
+    print(f"**Decision:** `{report['decision']}`")
+    print(f"\n**Issues:** {report['issue_count']}")
+    if report["passed_structure"]:
+        print("\n## Sources to inspect\n")
+        print("| Part ID | Evidence kind | Source | Excerpt | Criterion |")
+        print("| --- | --- | --- | --- | --- |")
+        rows = report["sources_to_inspect"]
+        columns = ("part_id", "evidence_kind", "source", "excerpt", "criterion")
+    else:
+        print("\n## Issues\n")
+        print("| Location | Code | Detail |")
+        print("| --- | --- | --- |")
+        rows = report["issues"]
+        columns = ("location", "code", "detail")
+    for row in rows:
+        print("| " + " | ".join(_markdown_text(row[col]) for col in columns) + " |")
+    print(f"\n**Next step:** {report['next_step']}")
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="smartbot",
@@ -53,6 +89,8 @@ def build_parser() -> argparse.ArgumentParser:
     # 2. verify
     p_ver = sub.add_parser("verify", help="Reconcile request vs delivery JSON to catch false greens")
     p_ver.add_argument("--file", type=Path, help="Read request+delivery JSON from file instead of stdin")
+    p_ver.add_argument("--format", choices=["json", "md"], default="json",
+                       help="Output report as JSON (default) or Markdown")
 
     # 3. impact
     p_imp = sub.add_parser("impact", help="Secret-safe dependency and call-site impact scan")
@@ -111,7 +149,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.command == "verify":
             raw = args.file.read_text(encoding="utf-8") if args.file else sys.stdin.read()
             code, report = verify_delivery(raw)
-            _print_json(report)
+            if args.format == "md":
+                _print_verification_markdown(report)
+            else:
+                _print_json(report)
             return code
 
         if args.command == "impact":
@@ -147,7 +188,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             })
             return 0
     except (LessonError, VerificationInputError, json.JSONDecodeError, ValueError, FileNotFoundError) as exc:
-        _print_json({"error": str(exc)})
+        if args.command == "verify" and args.format == "md":
+            _print_verification_markdown({"error": str(exc)})
+        else:
+            _print_json({"error": str(exc)})
         return 2
     return 0
 

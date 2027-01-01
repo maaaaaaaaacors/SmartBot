@@ -190,6 +190,8 @@ smartbot verify --file examples/delivery_broken.json
 
 # 2. Verify a clean delivery (exit 0 -> verify_sources; inspect declared primary sources next)
 smartbot verify --file examples/delivery_fixed.json
+# For a Markdown summary (same exit codes; JSON remains the default)
+smartbot verify --format md --file examples/delivery_fixed.json
 
 # 3. Record a lesson with a regression test, search it, and run self-tests
 smartbot lessons record --file examples/lesson_sample.json
