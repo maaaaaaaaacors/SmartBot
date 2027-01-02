@@ -1,40 +1,137 @@
 <div align="center">
 
-<h1>
-  <img src="assets/smartbot-icon.png" alt="SmartBot" width="52" valign="middle" /> SmartBot
-</h1>
+<br />
 
-<h3>Stop accepting "All done!" without checking requirements, vetoes &amp; declared sources.</h3>
+<img src="assets/smartbot-icon.png" alt="SmartBot Icon" width="92" />
+
+<h1>SmartBot</h1>
+
+<h3>Trust your AI. Verify every delivery.</h3>
 
 <p>
-  <a href="GUIA-PT-BR.md"><strong>🇧🇷 Ler e testar em Português (Celular &amp; PC)</strong></a> ·
-  <a href="#quick-start-zero-config-demo">Quick Start</a> ·
-  <a href="#features">Features</a> ·
-  <a href="#honest-scope--limits">Scope &amp; Limits</a> ·
-  <a href="#exit-codes">Exit Codes</a> ·
-  <a href="LICENSE">MIT License</a>
+  Stop accepting <em>"All done!"</em> without checking requirements, versions, vetoes &amp; declared sources.<br />
+  Offline Python 3.9+ CLI + 4 bundled <code>SKILL.md</code> protocols for <strong>Claude Code</strong>, <strong>Codex</strong> &amp; <strong>Cursor</strong>.
 </p>
 
-<img src="assets/smartbot-vs-normal.gif" alt="SmartBot catching version mismatch, missing proof, and veto violation with exit 1, then listing primary sources to open on exit 0" width="880" />
+<p>
+  <a href="#quick-start">
+    <img src="https://img.shields.io/badge/Quick_Start-Zero_Dependencies-10b981?style=for-the-badge&logo=python&logoColor=white" alt="Quick Start Zero Dependencies" />
+  </a>
+  &nbsp;
+  <a href="#see-it-in-action">
+    <img src="https://img.shields.io/badge/Watch_Walkthrough-Verify_&_Rollback-6366f1?style=for-the-badge" alt="Watch Walkthrough" />
+  </a>
+  &nbsp;
+  <a href="GUIA-PT-BR.md">
+    <img src="https://img.shields.io/badge/Português-Guia_BR-1f2937?style=for-the-badge" alt="Guia em Português" />
+  </a>
+</p>
+
+<p>
+  <sub>Python 3.9+ &nbsp;·&nbsp; Zero Pip Dependencies &nbsp;·&nbsp; 100% Offline &nbsp;·&nbsp; 24 Unit &amp; Security Tests &nbsp;·&nbsp; MIT License</sub>
+</p>
+
+<br />
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/hero-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="assets/hero-light.png">
+  <img src="assets/hero-light.png" alt="SmartBot offline AI delivery gate and SHA-256 snapshot rollback in Light and Dark themes" width="100%" />
+</picture>
 
 </div>
 
----
-
-## What SmartBot Does
-
-AI coding agents (Claude Code, OpenAI Codex, Cursor) often declare victory on stale specs, skip tests, or cross boundaries you explicitly forbade. **SmartBot** is a zero-dependency, offline Python 3.9+ CLI plus 4 `SKILL.md` protocols providing four concrete guardrails:
-
-1. **Delivery Contract Check (`smartbot verify`)** — reconciles declared requirements, version, required parts, evidence fields, and explicit vetoes (`exit 1` on mismatch; `exit 0 / verify_sources` when structure passes so you inspect the listed primary source files).
-2. **Versioned Lessons (`smartbot lessons`)** — append-only JSONL lesson store with file locking, secret/injection text filtering, and declared fact-based self-checks (`expected` / `fail_case` / `control_case`).
-3. **Local Impact Scanner (`smartbot impact`)** — traces Python (`ast`) and JS/TS definitions and call-sites offline, skipping symlinks, binaries, sensitive filenames, and files matching common credential patterns before indexing.
-4. **Non-Destructive SHA-256 Snapshots (`smartbot snapshot`)** — hashes tracked files (skipping `.git` and `.env`/secret files by default) and restores ONLY tracked manifest files atomically in two passes—preserving root/nested `.git`, symlinks, empty directories, and untracked files untouched.
+<br />
 
 ---
 
-## Quick Start (Zero-Config Demo)
+<div align="center">
 
-**Prerequisite:** Python 3.9+ (zero third-party pip dependencies).
+<h2 id="see-it-in-action">Catch skipped proof and violated vetoes before you ship.</h2>
+
+<p>
+  When an AI agent edits the wrong version, skips evidence, or touches a forbidden path,<br />
+  <code>smartbot verify</code> blocks the delivery with <code>EXIT 1</code> — and <code>smartbot snapshot</code> keeps your files safe.
+</p>
+
+<br />
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/smartbot-live-dark.gif">
+  <source media="(prefers-color-scheme: light)" srcset="assets/smartbot-live-light.gif">
+  <img src="assets/smartbot-live-light.gif" alt="Walkthrough of SmartBot catching a broken delivery with exit 1, protecting .git and .env via SHA-256 snapshot, scanning AST impact, and listing primary sources on exit 0" width="900" />
+</picture>
+
+<p>
+  <sub>Illustrative walkthrough based on the bundled <code>smartbot demo</code> (<code>examples/delivery_broken.json</code> &amp; <code>examples/delivery_fixed.json</code>).</sub>
+</p>
+
+</div>
+
+<br />
+
+---
+
+<div align="center">
+
+<h2>Four guardrails. Zero external dependencies.</h2>
+
+</div>
+
+<br />
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>✅ Delivery Contract Gate (<code>verify</code>)</h3>
+      <p>Reconciles declared requirements, version, required parts, evidence fields, and explicit vetoes. Blocks mismatches with <code>EXIT 1</code> and lists the exact declared source files to open on <code>EXIT 0 (verify_sources)</code>.</p>
+    </td>
+    <td width="50%" valign="top">
+      <h3>🛡️ Non-Destructive SHA-256 Rollback (<code>snapshot</code>)</h3>
+      <p>Hashes tracked files (skipping <code>.git</code> and <code>.env</code>/secret files by default). Validates path confinement, symlinks &amp; hashes in Pass 1, then restores ONLY tracked manifest files atomically in Pass 2 — preserving root &amp; nested <code>.git</code> untouched.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>🧠 Versioned Lessons (<code>lessons</code>)</h3>
+      <p>Append-only JSONL memory store with file locking, secret/injection text filtering, and declared fact-based self-checks (<code>expected</code> / <code>fail_case</code> / <code>control_case</code>) to prevent repeat mistakes.</p>
+    </td>
+    <td width="50%" valign="top">
+      <h3>🔎 Local Impact Scanner (<code>impact</code>)</h3>
+      <p>Traces Python (<code>ast</code>) and JS/TS definitions and call-sites completely offline, skipping symlinks, binaries, sensitive filenames, and files matching common credential patterns before indexing.</p>
+    </td>
+  </tr>
+</table>
+
+<br />
+
+---
+
+<div align="center">
+
+<h2 id="features">Built for everyday reliability across Claude Code, Codex &amp; Cursor.</h2>
+
+<br />
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/modes-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="assets/modes-light.png">
+  <img src="assets/modes-light.png" alt="SmartBot delivery gate, SHA-256 rollback, and lessons plus impact scanner in Light and Dark themes" width="100%" />
+</picture>
+
+</div>
+
+<br />
+
+---
+
+<div align="center">
+
+<h2 id="quick-start">Quick Start (Zero-Config Demo)</h2>
+
+<p><strong>Prerequisite:</strong> Python 3.9+ (zero third-party pip dependencies).</p>
+
+</div>
 
 ```bash
 git clone https://github.com/marcusvinicius-io/SmartBot.git
@@ -54,55 +151,34 @@ smartbot doctor --relative
 
 *(Prefer zero installation? Replace `smartbot` with `python3 -m smartbot.cli`.)*
 
+<br />
+
 ---
 
-## Features
+<h2 id="honest-scope--limits">Honest Scope &amp; Limits</h2>
 
-<table>
-<tr>
-<td width="46%" valign="middle">
+> [!NOTE]
+> - **`verify` checks declared contracts:** `EXIT 0 (verify_sources)` means the JSON contract and vetoes are consistent — the caller still opens the declared files/logs to verify ground truth.
+> - **Skills are explicit protocols:** the 4 `SKILL.md` files guide agents that follow them; SmartBot does not hook or intercept arbitrary chat messages automatically.
+> - **Snapshots are for your own local backups:** do not restore untrusted third-party snapshots. Prefer snapshotting explicit files or targeted folders.
+> - **Impact filtering:** `smartbot impact` inspects file bytes locally to skip common credential patterns before indexing; pass `--relative` when sharing output so absolute paths are omitted.
 
-### Non-Destructive SHA-256 Tracked-File Rollback
+<br />
 
-Before editing specific files or modules, run `smartbot snapshot create <files> --label pre-edit`. Pass 1 validates path confinement, ancestor symlinks, exact snapshot inventory, and SHA-256 hashes before writing a single byte. Pass 2 restores tracked files atomically (rolling back on partial write error) while preserving root &amp; nested `.git`, symlinks, empty directories, and untracked files. Sensitive `.env`/key files are skipped by default.
-
-[Snapshot source](smartbot/snapshot.py) · [Discipline Skill →](smartbot/skills_data/smartbot-discipline/SKILL.md)
-
-</td>
-<td width="54%">
-  <img src="assets/smartbot-rollback.gif" alt="SmartBot hashing tracked files, verifying SHA-256 and symlinks in Pass 1, and restoring tracked files non-destructively while preserving .git and .env" width="100%" />
-</td>
-</tr>
-<tr>
-<td width="46%" valign="middle">
-
-### Delivery Contract Gate (`smartbot verify`)
-
-Freeze your requirements, version, and explicit vetoes before evaluating an agent delivery. `smartbot verify` flags missing parts, stale versions, null evidence, and forbidden actions (`exit 1`). When the contract checks out (`exit 0 / verify_sources`), it prints the exact declared source paths for you to open and confirm.
-
-[Broken example](examples/delivery_broken.json) · [Fixed example](examples/delivery_fixed.json) · [Skill →](smartbot/skills_data/smartbot-verify/SKILL.md)
-
-</td>
-<td width="54%">
-  <img src="assets/feat-verify.png" alt="smartbot verify blocking a broken delivery with exit 1 and 6 concrete discrepancies" width="100%" />
-</td>
-</tr>
-</table>
+---
 
 <details>
-<summary>For developers: live CLI demo, architecture organogram, flowchart &amp; extra module cards</summary>
+<summary><strong>For Developers — Exit Codes, CLI Reference, Diagrams &amp; Tests</strong></summary>
 
-<p align="center">
-  <img src="assets/smartbot-demo.gif" alt="Live terminal demo of smartbot verify and smartbot impact" width="860" />
-</p>
+<br />
 
-<p align="center">
-  <img src="assets/workflow-flowchart.png" alt="SmartBot 7-step task execution flowchart" width="100%" />
-</p>
+### Exit Codes
 
-<p align="center">
-  <img src="assets/organogram.png" alt="SmartBot 4-layer architecture organogram" width="100%" />
-</p>
+| Command | Exit `0` | Exit `1` | Exit `2` |
+|---|---|---|---|
+| `smartbot verify` | Contract &amp; vetoes consistent (`verify_sources`) | Missing proof, mismatch, or veto violated | Malformed JSON / input error |
+| `smartbot lessons test` / `doctor` | Installed &amp; all active lesson specs valid | Pending or broken lesson regression specs | Corrupted JSONL store |
+| `smartbot lessons check` | Observed facts match expected facts | Fact mismatch (regression detected) | Invalid input / version mismatch |
 
 ### Manual CLI Commands
 
@@ -116,39 +192,35 @@ smartbot impact smartbot --symbol verify_delivery --relative
 smartbot snapshot create examples/delivery_fixed.json --label pre-edit
 ```
 
-</details>
+### Live Terminal Demo &amp; Architecture Diagrams
 
----
+<p align="center">
+  <img src="assets/smartbot-demo.gif" alt="Live terminal demo of smartbot verify and smartbot impact" width="860" />
+</p>
 
-## Honest Scope &amp; Limits
+<p align="center">
+  <img src="assets/workflow-flowchart.png" alt="SmartBot 7-step task execution flowchart" width="100%" />
+</p>
 
-- **`verify` checks declared contracts:** `EXIT 0 (verify_sources)` means the JSON contract and vetoes are consistent — the caller still opens the declared files/logs to verify ground truth.
-- **Skills are explicit protocols:** the 4 `SKILL.md` files guide agents that follow them; SmartBot does not hook or intercept arbitrary chat messages automatically.
-- **Snapshots are for your own local backups:** do not restore untrusted third-party snapshots. Prefer snapshotting explicit files or targeted folders.
-- **Impact filtering:** `smartbot impact` inspects file bytes locally to skip common credential patterns before indexing; pass `--relative` when sharing output so absolute paths are omitted.
+<p align="center">
+  <img src="assets/organogram.png" alt="SmartBot 4-layer architecture organogram" width="100%" />
+</p>
 
----
-
-## Exit Codes
-
-| Command | Exit `0` | Exit `1` | Exit `2` |
-|---|---|---|---|
-| `smartbot verify` | Contract &amp; vetoes consistent (`verify_sources`) | Missing proof, mismatch, or veto violated | Malformed JSON / input error |
-| `smartbot lessons test` / `doctor` | Installed &amp; all active lesson specs valid | Pending or broken lesson regression specs | Corrupted JSONL store |
-| `smartbot lessons check` | Observed facts match expected facts | Fact mismatch (regression detected) | Invalid input / version mismatch |
-
----
-
-## Tests &amp; Contributing
+### Running Tests Locally
 
 ```bash
 python3 -B -m unittest discover -s tests -v
 ```
 
-Tested on Python 3.9–3.14 (23 unit &amp; security regression tests, including nested `.git` preservation, `.env` skipping, symlink rejection, and manifest traversal checks). See [CONTRIBUTING.md](CONTRIBUTING.md).
+Tested on Python 3.9–3.14 (24 unit &amp; security regression tests, including nested `.git` preservation, `.env` skipping, symlink rejection, and manifest traversal checks). See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-**Companion tools:** [ClipProof](https://github.com/marcusvinicius-io/ClipProof) · [LidAwake](https://github.com/marcusvinicius-io/LidAwake) · [AgentStack](https://github.com/marcusvinicius-io/AgentStack)
+</details>
 
-## License
+<br />
 
-MIT — see [LICENSE](LICENSE).
+---
+
+<div align="center">
+  <p><strong>MIT License</strong> — see <a href="LICENSE">LICENSE</a></p>
+  <p><sub>More free open-source tools by <a href="https://github.com/marcusvinicius-io">marcusvinicius-io</a>: <a href="https://github.com/marcusvinicius-io/LidAwake">LidAwake</a> &nbsp;·&nbsp; <a href="https://github.com/marcusvinicius-io/ClipProof">ClipProof</a> &nbsp;·&nbsp; <a href="https://github.com/marcusvinicius-io/AgentStack">AgentStack</a></sub></p>
+</div>
