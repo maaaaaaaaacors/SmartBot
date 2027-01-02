@@ -1,0 +1,28 @@
+{
+  "topic": "batch-delivery-count",
+  "previous": 0,
+  "kind": "failure",
+  "source": "verified_failure",
+  "ref": "issue:42",
+  "incident": "batch-drop-01",
+  "severe": true,
+  "scope": "Final delivery reconciliation",
+  "keywords": "batch delivery count missing rows verify",
+  "cause": "Two requested items were silently dropped from the output table.",
+  "prevention": "Reconcile every requested item ID against final output before reporting done.",
+  "evidence": "Diff between request list (5 items) and output table (3 items).",
+  "test": {
+    "expected": {
+      "missing_items": 0,
+      "verified": true
+    },
+    "fail_case": {
+      "missing_items": 2,
+      "verified": true
+    },
+    "control_case": {
+      "missing_items": 0,
+      "verified": true
+    }
+  }
+}

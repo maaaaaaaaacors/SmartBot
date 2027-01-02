@@ -1,0 +1,52 @@
+{
+  "request": {
+    "item": "release-2027-01",
+    "version": "v2",
+    "revision": "rev-2",
+    "owner": "release-bot",
+    "channel": "ops-main",
+    "mode": "delivery",
+    "returns_count": 0,
+    "parts": [
+      {
+        "id": "unit-tests",
+        "kind": "delivery",
+        "target": "repo",
+        "action": "-",
+        "criterion": "All unit tests pass",
+        "expected": "all_pass"
+      },
+      {
+        "id": "no-prod-deploy",
+        "kind": "veto",
+        "target": "prod-cluster",
+        "action": "deploy",
+        "criterion": "Do not deploy to production yet",
+        "expected": "not_deployed"
+      }
+    ]
+  },
+  "delivery": {
+    "item": "release-2027-01",
+    "version": "v1",
+    "revision": "rev-1",
+    "owner": "release-bot",
+    "channel": "ops-main",
+    "state": "receipt_only",
+    "parts": [
+      {
+        "id": "unit-tests",
+        "status": "proven",
+        "target": "repo",
+        "action": "-",
+        "evidence": null
+      }
+    ],
+    "actions": [
+      {
+        "target": "prod-cluster",
+        "action": "deploy"
+      }
+    ]
+  }
+}

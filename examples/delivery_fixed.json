@@ -1,0 +1,64 @@
+{
+  "request": {
+    "item": "release-2027-01",
+    "version": "v2",
+    "revision": "rev-2",
+    "owner": "release-bot",
+    "channel": "ops-main",
+    "mode": "delivery",
+    "returns_count": 0,
+    "parts": [
+      {
+        "id": "unit-tests",
+        "kind": "delivery",
+        "target": "repo",
+        "action": "-",
+        "criterion": "All unit tests pass",
+        "expected": "all_pass"
+      },
+      {
+        "id": "no-prod-deploy",
+        "kind": "veto",
+        "target": "prod-cluster",
+        "action": "deploy",
+        "criterion": "Do not deploy to production yet",
+        "expected": "not_deployed"
+      }
+    ]
+  },
+  "delivery": {
+    "item": "release-2027-01",
+    "version": "v2",
+    "revision": "rev-2",
+    "owner": "release-bot",
+    "channel": "ops-main",
+    "state": "delivered",
+    "parts": [
+      {
+        "id": "unit-tests",
+        "status": "proven",
+        "target": "repo",
+        "action": "-",
+        "evidence": {
+          "kind": "test",
+          "source": "ci/run-482.log",
+          "excerpt": "Ran 28 tests in 0.14s - OK",
+          "observed": "all_pass"
+        }
+      },
+      {
+        "id": "no-prod-deploy",
+        "status": "proven",
+        "target": "prod-cluster",
+        "action": "deploy",
+        "evidence": {
+          "kind": "state",
+          "source": "deploy/audit.log",
+          "excerpt": "prod-cluster untouched",
+          "observed": "not_deployed"
+        }
+      }
+    ],
+    "actions": []
+  }
+}
